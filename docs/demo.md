@@ -7,7 +7,7 @@
 | `docs/media/dashboard/01_system_connections.png` | Services and connection topology tab |
 | `docs/media/dashboard/02_model_registry.png` | Production model, Prometheus metrics, registry, inference logs |
 | `docs/media/dashboard/03_model_architecture.png` | Model architecture and hyperparameter view |
-| `docs/media/dashboard/04_training_analysis.png` | Training curves, convergence, and summary |
+| `docs/media/dashboard/04_training_analysis.png` | Scrolled training view showing cross-version convergence curves |
 | `docs/media/dashboard/05_prediction_comparison.png` | Version comparison and prediction grid tab |
 | `docs/media/dashboard/dashboard_walkthrough.gif` | Animated walkthrough assembled from the captured tabs |
 | `docs/media/dashboard/dashboard_walkthrough.mp4` | MP4 version of the dashboard walkthrough |

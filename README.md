@@ -31,6 +31,7 @@ flowchart LR
 ## Model Improvement Summary
 
 The table compares the worst observed model for each metric against the best model and the current production model `v16`.
+These metrics are calculated from actual AIS grid values: `eval_compare.py` inverse-transforms both `y_true` and `y_pred` back to the original inflow/outflow scale, applies the same `0.05` serving threshold, then compares the actual and predicted grids.
 
 | Metric | Worst | Best | Production v16 | v16 vs worst | Best vs worst |
 |---|---:|---:|---:|---:|---:|
@@ -45,6 +46,7 @@ Notes:
 
 - R2, SSIM, and Occupancy F1 are the most useful comparison metrics across architecture changes.
 - `val_loss` is not compared directly across all versions because loss functions changed between experiments.
+- Details on actual-value based evaluation are in [`docs/actual_value_evaluation.md`](docs/actual_value_evaluation.md).
 - Full machine-readable metrics are in [`docs/reports/model_metrics.json`](docs/reports/model_metrics.json) and [`docs/reports/model_metrics.csv`](docs/reports/model_metrics.csv).
 
 ## Dashboard Demo Media
@@ -123,6 +125,7 @@ docker-compose up -d
 
 - [System overview](docs/system_overview.md)
 - [Model evolution](docs/model_evolution.md)
+- [Actual-value based evaluation](docs/actual_value_evaluation.md)
 - [Demo guide](docs/demo.md)
 - [Metrics JSON](docs/reports/model_metrics.json)
 - [Improvement summary JSON](docs/reports/improvement_summary.json)

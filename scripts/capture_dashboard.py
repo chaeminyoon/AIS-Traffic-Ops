@@ -11,11 +11,11 @@ from pyppeteer import launch
 
 
 TABS = [
-    ("connections", "01_system_connections", "System connections"),
-    ("model-mgmt", "02_model_registry", "Model registry and production status"),
-    ("model-arch", "03_model_architecture", "Model architecture and configuration"),
-    ("training", "04_training_analysis", "Training analysis"),
-    ("predict", "05_prediction_comparison", "Prediction comparison"),
+    ("connections", "01_system_connections", "System connections", 0),
+    ("model-mgmt", "02_model_registry", "Model registry and production status", 0),
+    ("model-arch", "03_model_architecture", "Model architecture and configuration", 0),
+    ("training", "04_training_analysis", "Training convergence across model versions", 650),
+    ("predict", "05_prediction_comparison", "Prediction comparison", 0),
 ]
 
 
@@ -78,11 +78,20 @@ async def capture(args) -> None:
         await wait_for_dashboard(page, args.timeout)
 
         frame_paths: list[Path] = []
-        for tab_id, file_stem, caption in TABS:
+        for tab_id, file_stem, caption, panel_scroll in TABS:
             selector = f'.tab-btn[data-tab="{tab_id}"]'
             await page.click(selector)
             await asyncio.sleep(3.0)
             await page.evaluate("window.scrollTo(0, 0)")
+            if panel_scroll:
+                await page.evaluate(
+                    """(tabId, y) => {
+                        const panel = document.querySelector(`#tab-${tabId}`);
+                        if (panel) panel.scrollTop = y;
+                    }""",
+                    tab_id,
+                    panel_scroll,
+                )
             await asyncio.sleep(0.5)
 
             full_path = out_dir / f"{file_stem}.png"

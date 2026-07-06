@@ -33,6 +33,8 @@ Production `v16` improved over the weakest observed model by:
 
 The best F1 model was `v15` at `0.5608`, while production `v16` reached `0.5485` and achieved the best R2 and SSIM.
 
+These improvements are based on actual-value evaluation: predictions and labels were inverse-transformed to the original AIS traffic scale before computing R2, SSIM, F1, and MAE. See [`actual_value_evaluation.md`](actual_value_evaluation.md).
+
 ## Why v16
 
 `v16` is a strong production candidate because it combines:
