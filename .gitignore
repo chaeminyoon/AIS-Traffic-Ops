@@ -15,7 +15,7 @@ logs/
 mlruns/
 
 # Large AIS data and generated model artifacts
-data/
+/data/
 mlops/data/
 artifacts/
 mlops/artifacts/
