@@ -1,6 +1,17 @@
-# AIS Traffic Ops
+<h1 align="center">AIS Traffic Ops</h1>
 
-[English](README.md) | [한국어](README.ko.md)
+<p align="center">AIS 데이터로 해상교통 흐름을 예측하고, 모델을 MLOps 흐름으로 운영합니다.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/MLOps-pipeline-green.svg" alt="MLOps pipeline">
+  <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
+  <img src="https://img.shields.io/badge/Monitoring-Prometheus%20%2F%20Grafana-orange.svg" alt="Prometheus and Grafana monitoring">
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | <a href="README.ko.md">한국어</a>
+</p>
 
 AIS Traffic Ops는 AIS 데이터를 기반으로 단기 해상교통 inflow/outflow를 예측하는 MLOps 프로젝트입니다. AIS 데이터를 66x66 격자와 5분 단위 시계열로 변환하고, 모델 학습부터 버전 관리, 성능 비교, FastAPI 서빙, Prometheus/Grafana 모니터링, MLflow 추적, 통합 대시보드까지 한 흐름으로 구성했습니다.
 

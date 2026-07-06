@@ -1,6 +1,17 @@
-# AIS Traffic Ops
+<h1 align="center">AIS Traffic Ops</h1>
 
-[English](README.md) | [한국어](README.ko.md)
+<p align="center">Forecast maritime traffic from AIS data, then operate the model through an MLOps workflow.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/MLOps-pipeline-green.svg" alt="MLOps pipeline">
+  <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
+  <img src="https://img.shields.io/badge/Monitoring-Prometheus%20%2F%20Grafana-orange.svg" alt="Prometheus and Grafana monitoring">
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | <a href="README.ko.md">한국어</a>
+</p>
 
 AIS Traffic Ops is an MLOps project for short-term maritime traffic forecasting. It converts AIS inflow/outflow data into 66x66 spatial grids at 5-minute intervals, trains forecasting models, compares model versions, serves the production model through FastAPI, and monitors the system with Prometheus, Grafana, MLflow, and a custom dashboard.
 
