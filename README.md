@@ -1,8 +1,8 @@
 # AIS Traffic Ops
 
-AIS 데이터를 66x66 격자와 5분 단위 시계열로 변환해, 다음 시점의 해상교통 inflow/outflow를 예측하는 MLOps 프로젝트입니다. 모델 학습부터 버전 관리, 성능 비교, FastAPI 서빙, Prometheus/Grafana 모니터링, 통합 대시보드까지 한 흐름으로 묶었습니다.
+AIS 데이터를 66x66 격자와 5분 단위 시계열로 변환해, 다음 시점의 해상교통 inflow/outflow를 예측하는 MLOps 프로젝트입니다. 
+모델 학습부터 버전 관리, 성능 비교, FastAPI 서빙, Prometheus/Grafana 모니터링, 통합 대시보드까지 한 흐름으로 묶었습니다.
 
-이 저장소는 GitHub 공유용으로 정리한 버전입니다. 원본 AIS 데이터, 대용량 `.npz`, 학습된 전체 모델 번들, Prometheus WAL, SQLite 추론 로그는 제외했고, 코드와 설정, 평가 요약, 실제 대시보드 캡처 자료만 포함했습니다.
 
 ## What It Does
 
