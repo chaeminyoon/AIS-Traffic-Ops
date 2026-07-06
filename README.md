@@ -1,37 +1,37 @@
-# AIS Traffic MLOps
+# AIS Traffic Ops
 
-AIS 데이터를 66x66 격자와 5분 간격 시계열로 변환해, 단기 해상교통 inflow/outflow를 예측하는 End-to-End MLOps 프로젝트입니다. 이 저장소는 학습 코드, 모델 버전 관리, FastAPI 서빙, Prometheus/Grafana 모니터링, 통합 대시보드, 실험 결과 리포트를 GitHub 공개용으로 정리한 버전입니다.
+AIS 데이터를 66x66 격자와 5분 단위 시계열로 변환해, 다음 시점의 해상교통 inflow/outflow를 예측하는 MLOps 프로젝트입니다. 모델 학습부터 버전 관리, 성능 비교, FastAPI 서빙, Prometheus/Grafana 모니터링, 통합 대시보드까지 한 흐름으로 묶었습니다.
 
-> 원본 raw AIS 데이터, 대용량 `.npz`, 학습된 전체 모델 번들, Prometheus WAL, SQLite 로그는 저장소에서 제외했습니다. 실험 수치와 데모 미디어는 로컬 산출물에서 요약해 `docs/reports`와 `docs/media`에 포함했습니다.
+이 저장소는 GitHub 공유용으로 정리한 버전입니다. 원본 AIS 데이터, 대용량 `.npz`, 학습된 전체 모델 번들, Prometheus WAL, SQLite 추론 로그는 제외했고, 코드와 설정, 평가 요약, 실제 대시보드 캡처 자료만 포함했습니다.
 
-## Highlights
+## What It Does
 
-- ConvLSTM, temporal attention, multi-head attention, spatial UNet, gated UNet 계열을 v1부터 v16까지 비교
-- 최신 production 모델: `v16`, `multihead_spatial_unet_gated`
-- 입력: 최근 12 step x 66 x 66 x 2(inflow/outflow)
-- 출력: 다음 step 66 x 66 x 2 교통량 예측
-- 운영: FastAPI 서빙, hot reload, model registry, Prometheus metrics, Grafana dashboard, MLflow tracking
-- 데모: 실제 `192.168.2.209:8501` 대시보드에서 캡처한 탭별 PNG, GIF, MP4 포함
+- AIS inflow/outflow 배열을 66x66 grid sequence로 전처리합니다.
+- ConvLSTM, temporal attention, multi-head attention, spatial UNet, gated UNet 계열을 실험했습니다.
+- 학습 결과를 `v1`부터 `v16`까지 버전 단위로 비교했습니다.
+- `production` 모델을 심링크로 관리하고, API 서버에서 hot reload 할 수 있게 구성했습니다.
+- FastAPI, Prometheus, Grafana, MLflow, 자체 dashboard로 운영 상태를 확인합니다.
 
-## System Flow
+현재 production 기준 모델은 `v16`의 `multihead_spatial_unet_gated`입니다.
+
+## Pipeline
 
 ```mermaid
 flowchart LR
-    A["AIS raw arrays"] --> B["Preprocess<br/>scale + sliding windows"]
+    A["AIS raw arrays"] --> B["Preprocess<br/>scaling + sliding windows"]
     B --> C["Train<br/>ConvLSTM / Attention / UNet"]
     C --> D["Versioned bundle<br/>model + scalers + metadata"]
-    D --> E["Promotion gate<br/>loss + R2 + SSIM + F1"]
-    E --> F["Production symlink"]
+    D --> E["Evaluation<br/>actual grid metrics"]
+    E --> F["Promotion<br/>production symlink"]
     F --> G["FastAPI serving"]
     G --> H["Prometheus / Grafana"]
     G --> I["SQLite inference logs"]
     D --> J["Dashboard / reports"]
 ```
 
-## Model Improvement Summary
+## Model Results
 
-The table compares the worst observed model for each metric against the best model and the current production model `v16`.
-These metrics are calculated from actual AIS grid values: `eval_compare.py` inverse-transforms both `y_true` and `y_pred` back to the original inflow/outflow scale, applies the same `0.05` serving threshold, then compares the actual and predicted grids.
+모델 평가는 학습 loss만 보지 않고, 실제값 기반으로 다시 계산했습니다. `eval_compare.py`에서 `y_true`와 `y_pred`를 각 모델의 scaler로 원래 inflow/outflow 스케일로 복원한 뒤, 서빙과 동일하게 `0.05` threshold를 적용하고 실제 격자와 예측 격자를 비교했습니다.
 
 | Metric | Worst | Best | Production v16 | v16 vs worst | Best vs worst |
 |---|---:|---:|---:|---:|---:|
@@ -42,47 +42,44 @@ These metrics are calculated from actual AIS grid values: `eval_compare.py` inve
 | Outflow MAE | v11 0.0759 | v9 0.0191 | 0.0300 | +60.5% | +74.8% |
 | Validation MAE | v14 0.4515 | v1 0.1409 | 0.1511 | +66.5% | +68.8% |
 
-Notes:
+R2, SSIM, Occupancy F1은 구조가 다른 모델끼리 비교할 때 가장 유용하게 봤습니다. `val_loss`는 실험마다 loss function이 달라 직접 비교 지표로 쓰기 어렵습니다.
 
-- R2, SSIM, and Occupancy F1 are the most useful comparison metrics across architecture changes.
-- `val_loss` is not compared directly across all versions because loss functions changed between experiments.
-- Details on actual-value based evaluation are in [`docs/actual_value_evaluation.md`](docs/actual_value_evaluation.md).
-- Full machine-readable metrics are in [`docs/reports/model_metrics.json`](docs/reports/model_metrics.json) and [`docs/reports/model_metrics.csv`](docs/reports/model_metrics.csv).
+자세한 평가 방식은 [Actual-value based evaluation](docs/actual_value_evaluation.md)에 정리했습니다. 전체 수치는 [model_metrics.json](docs/reports/model_metrics.json)과 [model_metrics.csv](docs/reports/model_metrics.csv)에 있습니다.
 
-## Dashboard Demo Media
+## Dashboard Demo
 
-The following media was captured from the running MLOps dashboard at `http://192.168.2.209:8501`.
+아래 자료는 실제로 떠 있는 `http://192.168.2.209:8501` 대시보드에서 캡처했습니다.
 
 ![Dashboard walkthrough](docs/media/dashboard/dashboard_walkthrough.gif)
 
-Video file:
+MP4 버전:
 
-- [`docs/media/dashboard/dashboard_walkthrough.mp4`](docs/media/dashboard/dashboard_walkthrough.mp4)
+- [dashboard_walkthrough.mp4](docs/media/dashboard/dashboard_walkthrough.mp4)
 
-Captured dashboard sections:
+대시보드 주요 화면:
 
 | System connections | Model registry | Model architecture |
 |---|---|---|
 | ![System connections](docs/media/dashboard/01_system_connections.png) | ![Model registry](docs/media/dashboard/02_model_registry.png) | ![Model architecture](docs/media/dashboard/03_model_architecture.png) |
 
-| Training analysis | Prediction comparison |
+| Training convergence | Prediction comparison |
 |---|---|
-| ![Training analysis](docs/media/dashboard/04_training_analysis.png) | ![Prediction comparison](docs/media/dashboard/05_prediction_comparison.png) |
+| ![Training convergence](docs/media/dashboard/04_training_analysis.png) | ![Prediction comparison](docs/media/dashboard/05_prediction_comparison.png) |
 
 ## Repository Layout
 
 ```text
 .
-├── src/ais_traffic/          # reusable data, model, metric utilities
-├── mlops/                    # MLOps scripts, API, dashboard, tests, configs
-├── docs/media/               # demo images and video
-├── docs/reports/             # exported experiment metrics
-└── .github/workflows/        # lightweight CI
+├── src/ais_traffic/      # data, model, metric utilities
+├── mlops/                # training, serving, promotion, dashboard scripts
+├── docs/media/           # dashboard screenshots, GIF, MP4
+├── docs/reports/         # exported experiment metrics
+└── scripts/              # helper scripts such as dashboard capture
 ```
 
 ## Local Usage
 
-Install lightweight dependencies:
+Install the base package:
 
 ```bash
 python3 -m venv .venv
@@ -90,7 +87,7 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-For serving:
+Run the API server:
 
 ```bash
 pip install -e '.[serve]'
@@ -98,7 +95,7 @@ cd mlops
 uvicorn serve:app --host 0.0.0.0 --port 8080
 ```
 
-For training:
+Train a model:
 
 ```bash
 pip install -e '.[train]'
@@ -106,22 +103,22 @@ cd mlops
 python3 train.py --config config/short_term_spatial_unet_gated_365_v16.yaml
 ```
 
-Docker Compose stack:
+Run the local MLOps stack:
 
 ```bash
 cd mlops
 docker-compose up -d
 ```
 
-## Key Endpoints
+## API Endpoints
 
-- `GET /health`: model load and service health
+- `GET /health`: service health and model load status
 - `POST /predict`: next-step inflow/outflow prediction
-- `POST /admin/reload-model`: hot reload production model bundle
-- `GET /model/info`: current model metadata
+- `POST /admin/reload-model`: reload the current production model bundle
+- `GET /model/info`: active model metadata
 - `GET /metrics`: Prometheus metrics
 
-## Reports
+## More Details
 
 - [System overview](docs/system_overview.md)
 - [Model evolution](docs/model_evolution.md)
