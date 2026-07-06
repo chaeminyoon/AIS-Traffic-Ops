@@ -1,18 +1,21 @@
 # AIS Traffic Ops
 
-AIS 데이터를 66x66 격자와 5분 단위 시계열로 변환해, 다음 시점의 해상교통 inflow/outflow를 예측하는 MLOps 프로젝트입니다. 
-모델 학습부터 버전 관리, 성능 비교, FastAPI 서빙, Prometheus/Grafana 모니터링, 통합 대시보드까지 한 흐름으로 묶었습니다.
+[English](README.md) | [한국어](README.ko.md)
 
+AIS Traffic Ops is an MLOps project for short-term maritime traffic forecasting. It converts AIS inflow/outflow data into 66x66 spatial grids at 5-minute intervals, trains forecasting models, compares model versions, serves the production model through FastAPI, and monitors the system with Prometheus, Grafana, MLflow, and a custom dashboard.
+
+This repository is the GitHub-ready version of the project. Raw AIS data, large `.npz` files, full trained model bundles, Prometheus WAL data, and SQLite inference logs are intentionally excluded. The repository keeps the source code, configuration files, evaluation summaries, and dashboard captures needed to understand and reproduce the system structure.
 
 ## What It Does
 
-- AIS inflow/outflow 배열을 66x66 grid sequence로 전처리합니다.
-- ConvLSTM, temporal attention, multi-head attention, spatial UNet, gated UNet 계열을 실험했습니다.
-- 학습 결과를 `v1`부터 `v16`까지 버전 단위로 비교했습니다.
-- `production` 모델을 심링크로 관리하고, API 서버에서 hot reload 할 수 있게 구성했습니다.
-- FastAPI, Prometheus, Grafana, MLflow, 자체 dashboard로 운영 상태를 확인합니다.
+- Preprocesses AIS inflow/outflow arrays into 66x66 grid sequences.
+- Experiments with ConvLSTM, temporal attention, multi-head attention, spatial UNet, and gated UNet variants.
+- Tracks model versions from `v1` through `v16`.
+- Manages the active production model through a `production` symlink.
+- Supports hot reload for model replacement without restarting the API server.
+- Provides serving, monitoring, model registry, inference logs, and dashboard views.
 
-현재 production 기준 모델은 `v16`의 `multihead_spatial_unet_gated`입니다.
+The current production model is `v16`, using the `multihead_spatial_unet_gated` architecture.
 
 ## Pipeline
 
@@ -31,7 +34,7 @@ flowchart LR
 
 ## Model Results
 
-모델 평가는 학습 loss만 보지 않고, 실제값 기반으로 다시 계산했습니다. `eval_compare.py`에서 `y_true`와 `y_pred`를 각 모델의 scaler로 원래 inflow/outflow 스케일로 복원한 뒤, 서빙과 동일하게 `0.05` threshold를 적용하고 실제 격자와 예측 격자를 비교했습니다.
+Model quality is evaluated against actual grid values, not only training loss. `eval_compare.py` inverse-transforms both `y_true` and `y_pred` back to the original inflow/outflow scale, applies the same `0.05` serving threshold, and compares the actual and predicted traffic grids.
 
 | Metric | Worst | Best | Production v16 | v16 vs worst | Best vs worst |
 |---|---:|---:|---:|---:|---:|
@@ -42,21 +45,21 @@ flowchart LR
 | Outflow MAE | v11 0.0759 | v9 0.0191 | 0.0300 | +60.5% | +74.8% |
 | Validation MAE | v14 0.4515 | v1 0.1409 | 0.1511 | +66.5% | +68.8% |
 
-R2, SSIM, Occupancy F1은 구조가 다른 모델끼리 비교할 때 가장 유용하게 봤습니다. `val_loss`는 실험마다 loss function이 달라 직접 비교 지표로 쓰기 어렵습니다.
+R2, SSIM, and Occupancy F1 are the most useful metrics for comparing architectures in this project. `val_loss` is not used as the main cross-version ranking metric because the loss function changed across experiments.
 
-자세한 평가 방식은 [Actual-value based evaluation](docs/actual_value_evaluation.md)에 정리했습니다. 전체 수치는 [model_metrics.json](docs/reports/model_metrics.json)과 [model_metrics.csv](docs/reports/model_metrics.csv)에 있습니다.
+See [Actual-value based evaluation](docs/actual_value_evaluation.md) for the evaluation details. Full exported metrics are available in [model_metrics.json](docs/reports/model_metrics.json) and [model_metrics.csv](docs/reports/model_metrics.csv).
 
 ## Dashboard Demo
 
-아래 자료는 실제로 떠 있는 `http://192.168.2.209:8501` 대시보드에서 캡처했습니다.
+The following media was captured from the running dashboard at `http://192.168.2.209:8501`.
 
 ![Dashboard walkthrough](docs/media/dashboard/dashboard_walkthrough.gif)
 
-MP4 버전:
+MP4 version:
 
 - [dashboard_walkthrough.mp4](docs/media/dashboard/dashboard_walkthrough.mp4)
 
-대시보드 주요 화면:
+Main dashboard views:
 
 | System connections | Model registry | Model architecture |
 |---|---|---|
@@ -70,9 +73,9 @@ MP4 버전:
 
 ```text
 .
-├── src/ais_traffic/      # data, model, metric utilities
-├── mlops/                # training, serving, promotion, dashboard scripts
-├── docs/media/           # dashboard screenshots, GIF, MP4
+├── src/ais_traffic/      # data, model, and metric utilities
+├── mlops/                # training, serving, promotion, and dashboard scripts
+├── docs/media/           # dashboard screenshots, GIF, and MP4
 ├── docs/reports/         # exported experiment metrics
 └── scripts/              # helper scripts such as dashboard capture
 ```
@@ -114,7 +117,7 @@ docker-compose up -d
 
 - `GET /health`: service health and model load status
 - `POST /predict`: next-step inflow/outflow prediction
-- `POST /admin/reload-model`: reload the current production model bundle
+- `POST /admin/reload-model`: reload the active production model bundle
 - `GET /model/info`: active model metadata
 - `GET /metrics`: Prometheus metrics
 
