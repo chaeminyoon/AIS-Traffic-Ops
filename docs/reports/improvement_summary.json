@@ -1,0 +1,68 @@
+[
+  {
+    "metric": "R2",
+    "direction": "higher is better",
+    "worst_version": 3,
+    "worst_value": 0.05105657577514648,
+    "best_version": 16,
+    "best_value": 0.4971695136899749,
+    "best_change_vs_worst_pct": 873.7619613965358,
+    "production_v16_value": 0.4971695136899749,
+    "production_v16_change_vs_worst_pct": 873.7619613965358
+  },
+  {
+    "metric": "SSIM",
+    "direction": "higher is better",
+    "worst_version": 3,
+    "worst_value": 0.5550197094678879,
+    "best_version": 16,
+    "best_value": 0.7750699306527774,
+    "best_change_vs_worst_pct": 39.64728052556142,
+    "production_v16_value": 0.7750699306527774,
+    "production_v16_change_vs_worst_pct": 39.64728052556142
+  },
+  {
+    "metric": "Occupancy F1",
+    "direction": "higher is better",
+    "worst_version": 3,
+    "worst_value": 0.1653432514904589,
+    "best_version": 15,
+    "best_value": 0.5608392966351178,
+    "best_change_vs_worst_pct": 239.1969684758987,
+    "production_v16_value": 0.5484807634953895,
+    "production_v16_change_vs_worst_pct": 231.7224976230974
+  },
+  {
+    "metric": "Inflow MAE",
+    "direction": "lower is better",
+    "worst_version": 7,
+    "worst_value": 0.050790793262422085,
+    "best_version": 11,
+    "best_value": 0.02315492561707894,
+    "best_change_vs_worst_pct": 54.41117547142098,
+    "production_v16_value": 0.03982277874213954,
+    "production_v16_change_vs_worst_pct": 21.594493442175285
+  },
+  {
+    "metric": "Outflow MAE",
+    "direction": "lower is better",
+    "worst_version": 11,
+    "worst_value": 0.075947862987717,
+    "best_version": 9,
+    "best_value": 0.019117589760571718,
+    "best_change_vs_worst_pct": 74.82800830924815,
+    "production_v16_value": 0.030033553251996636,
+    "production_v16_change_vs_worst_pct": 60.45503840331368
+  },
+  {
+    "metric": "Validation MAE",
+    "direction": "lower is better",
+    "worst_version": 14,
+    "worst_value": 0.4515376389026642,
+    "best_version": 1,
+    "best_value": 0.14093579351902008,
+    "best_change_vs_worst_pct": 68.78758681966688,
+    "production_v16_value": 0.15108534693717957,
+    "production_v16_change_vs_worst_pct": 66.53981109872696
+  }
+]

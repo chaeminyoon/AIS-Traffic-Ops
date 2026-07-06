@@ -1,0 +1,114 @@
+version: "3.8"
+
+services:
+  # === FastAPI 모델 서빙 ===
+  api:
+    build:
+      context: ..
+      dockerfile: mlops/Dockerfile
+      target: serve
+    container_name: ais-traffic-api
+    ports:
+      - "8080:8000"
+    environment:
+      - PORT=8000
+    volumes:
+      # 로컬 개발 시 아티팩트를 마운트하여 핫 리로드 지원
+      - ./artifacts:/app/artifacts
+      # 추론 로그 영속화
+      - ./inference_logs.db:/app/inference_logs.db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # === Prometheus 메트릭 수집 ===
+  prometheus:
+    image: prom/prometheus:v2.51.1
+    container_name: ais-traffic-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=30d"
+    restart: unless-stopped
+
+  # === Grafana 대시보드 ===
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: ais-traffic-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/ais-traffic-dashboard.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # === MLflow 실험 추적 UI ===
+  mlflow:
+    image: python:3.11-slim
+    container_name: ais-traffic-mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ../mlruns:/mlruns
+    command: >
+      bash -c "pip install --quiet mlflow==2.17.2 &&
+               mlflow ui --host 0.0.0.0 --port 5000
+               --backend-store-uri file:///mlruns"
+    restart: unless-stopped
+
+  # === Portainer GUI 컨테이너 관리 툴 ===
+  portainer:
+    image: portainer/portainer-ce:2.21.2
+    container_name: ais-traffic-portainer
+    ports:
+      - "9443:9443"
+      - "9000:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    restart: unless-stopped
+
+  # === MLOps 통합 대시보드 ===
+  dashboard:
+    image: python:3.10-slim
+    container_name: ais-traffic-dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://api:8000
+      - PROMETHEUS_URL=http://prometheus:9090
+      - GRAFANA_URL=http://grafana:3000
+      - MLFLOW_URL=http://mlflow:5000
+      - PORTAINER_URL=http://portainer:9000
+    volumes:
+      - ./dashboard.py:/app/dashboard.py:ro
+      - ./templates:/app/templates:ro
+      - ./artifacts:/app/artifacts:ro
+    working_dir: /app
+    command: >
+      bash -c "pip install --quiet fastapi uvicorn[standard] requests &&
+               uvicorn dashboard:app --host 0.0.0.0 --port 8501"
+    depends_on:
+      - api
+      - prometheus
+      - grafana
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  portainer_data:

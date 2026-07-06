@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIS Traffic MLOps Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/dashboard.css?v=2">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     HEADER
+     ══════════════════════════════════════════════════════════════ -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">AIS</div>
+    <div>
+      <span class="header-title">AIS Traffic MLOps</span>
+      <span class="header-subtitle">통합 대시보드</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="refresh-indicator">
+      <span class="refresh-dot" id="refresh-dot"></span>
+      <span>Auto-refresh 15s</span>
+    </div>
+    <span class="last-update" id="last-update"></span>
+    <button class="btn-refresh" onclick="refreshAll()">Refresh</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB NAVIGATION
+     ══════════════════════════════════════════════════════════════ -->
+<nav class="tab-nav" role="tablist" aria-label="대시보드 섹션">
+  <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-connections" data-tab="connections" onclick="switchTab('connections',this)">
+    <span class="tab-icon" aria-hidden="true">&#9737;</span>연결
+  </button>
+  <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-model-mgmt" data-tab="model-mgmt" onclick="switchTab('model-mgmt',this)">
+    <span class="tab-icon" aria-hidden="true">&#9881;</span>모델 관리
+  </button>
+  <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-model-arch" data-tab="model-arch" onclick="switchTab('model-arch',this)">
+    <span class="tab-icon" aria-hidden="true">&#9634;</span>모델 구성
+  </button>
+  <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-training" data-tab="training" onclick="switchTab('training',this)">
+    <span class="tab-icon" aria-hidden="true">&#9636;</span>학습 분석
+  </button>
+  <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-predict" data-tab="predict" onclick="switchTab('predict',this)">
+    <span class="tab-icon" aria-hidden="true">&#9673;</span>예측 비교
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB CONTENT
+     ══════════════════════════════════════════════════════════════ -->
+<div class="tab-content-wrap">
+
+<!-- ────────────────────────────────────────────────────────────
+     TAB 1: Connections
+     ──────────────────────────────────────────────────────────── -->
+<div class="tab-panel active" role="tabpanel" id="tab-connections">
+
+  <!-- Service Topology -->
+  <div class="card section-gap">
+    <div class="card-header">
+      <h3>Services</h3>
+      <span class="badge badge-blue" id="conn-summary"><span class="skeleton skeleton-text"></span></span>
+    </div>
+    <div class="card-body">
+      <div class="svc-topo" id="svc-topo-grid">
+        <!-- filled by JS: renderServiceTopology() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Connections -->
+  <div class="card section-gap">
+    <div class="card-header">
+      <h3>Connections</h3>
+      <span class="badge badge-blue" id="conn-badge">--</span>
+    </div>
+    <div class="card-body no-pad">
+      <div class="conn-list" id="conn-list">
+        <!-- filled by JS: renderConnectionList() -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────────────────────────────────────────────────────────
+     TAB 2: Model Management
+     ──────────────────────────────────────────────────────────── -->
+<div class="tab-panel" role="tabpanel" id="tab-model-mgmt">
+
+  <!-- 학습 진행 모니터 (학습 중일 때만 JS가 표시) -->
+  <div class="card section-gap training-monitor" id="training-monitor" style="display:none;">
+    <div class="card-header">
+      <h3>학습 진행 중</h3>
+      <span class="badge badge-amber">LIVE</span>
+    </div>
+    <div class="card-body" id="training-monitor-body"></div>
+  </div>
+
+  <!-- Production Model Highlight -->
+  <div class="card section-gap prod-highlight" id="prod-highlight">
+    <div class="card-body prod-highlight-body">
+      <div>
+        <div class="prod-highlight-label">Production Model</div>
+        <div class="prod-highlight-value large" id="prod-version"><span class="skeleton skeleton-text"></span></div>
+      </div>
+      <div class="prod-divider"></div>
+      <div>
+        <div class="prod-highlight-label">Variant</div>
+        <div class="prod-highlight-value" id="prod-variant"><span class="skeleton skeleton-text"></span></div>
+      </div>
+      <div class="prod-divider"></div>
+      <div>
+        <div class="prod-highlight-label">Parameters</div>
+        <div class="prod-highlight-value" id="prod-params"><span class="skeleton skeleton-text"></span></div>
+      </div>
+      <div class="prod-divider"></div>
+      <div>
+        <div class="prod-highlight-label">val_loss</div>
+        <div class="prod-highlight-value" id="prod-val-loss"><span class="skeleton skeleton-text"></span></div>
+      </div>
+      <div class="prod-divider"></div>
+      <div>
+        <div class="prod-highlight-label">val_mae</div>
+        <div class="prod-highlight-value" id="prod-val-mae"><span class="skeleton skeleton-text"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2 section-gap">
+    <!-- Key Metrics -->
+    <div>
+      <div class="card">
+        <div class="card-header"><h3>Key Metrics (Prometheus)</h3></div>
+        <div class="card-body">
+          <div class="grid-4" id="metrics-grid">
+            <div class="m-card highlight"><div class="label">Model Version</div><div class="value" id="mv">--</div></div>
+            <div class="m-card"><div class="label">Inference Latency</div><div class="value" id="ml">--<span class="unit">ms</span></div></div>
+            <div class="m-card"><div class="label">NonZero Cells</div><div class="value" id="mnz">--</div></div>
+            <div class="m-card"><div class="label">Pred Inflow</div><div class="value" id="mpi">--</div></div>
+            <div class="m-card"><div class="label">Pred Outflow</div><div class="value" id="mpo">--</div></div>
+            <div class="m-card"><div class="label">Input Inflow</div><div class="value" id="mii">--</div></div>
+            <div class="m-card"><div class="label">Input Outflow</div><div class="value" id="mio">--</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Model Registry -->
+    <div>
+      <div class="card">
+        <div class="card-header"><h3>Model Registry</h3></div>
+        <div class="card-body no-pad">
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Ver</th><th>Variant</th><th>Stage</th><th class="text-right">Params</th><th class="text-right">val_loss</th><th class="text-right">val_mae</th><th class="text-right" title="eval_compare 기준 (†=val 기준)">R²</th><th class="text-right" title="점유 F1, eval_compare 기준 (†=val 기준)">F1</th></tr></thead>
+              <tbody id="reg-body"><tr><td colspan="8" class="empty-msg"><div class="skeleton skeleton-block"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inference Logs -->
+  <div class="card section-gap">
+    <div class="card-header">
+      <h3>Inference Logs</h3>
+      <span class="badge badge-blue" id="log-count">0</span>
+    </div>
+    <div class="card-body no-pad">
+      <div class="tbl-wrap">
+        <div class="scroll-y">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Timestamp</th><th>Model</th>
+              <th class="text-right">Latency</th>
+              <th class="text-right">NonZero</th>
+              <th class="text-right">Pred In</th><th class="text-right">Pred Out</th>
+              <th class="text-right">Max In</th><th class="text-right">Max Out</th>
+            </tr></thead>
+            <tbody id="log-body"><tr><td colspan="9" class="empty-msg"><div class="skeleton skeleton-block"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────────────────────────────────────────────────────────
+     TAB 3: Model Architecture
+     ──────────────────────────────────────────────────────────── -->
+<div class="tab-panel" role="tabpanel" id="tab-model-arch">
+
+  <!-- Architecture Visual -->
+  <div class="card section-gap">
+    <div class="card-header">
+      <h3>ConvLSTM + Temporal Attention Architecture</h3>
+      <span class="badge badge-purple">short_term_convlstm_attention</span>
+    </div>
+    <div class="card-body">
+      <div class="arch-diagram-wrap">
+        <svg viewBox="0 0 860 200" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;">
+          <!-- Pipeline flow -->
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+            </marker>
+          </defs>
+
+          <!-- Input -->
+          <rect x="10" y="60" width="100" height="80" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+          <text x="60" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">Input</text>
+          <text x="60" y="106" text-anchor="middle" font-size="9" fill="#3b82f6">(12,66,66,2)</text>
+          <text x="60" y="120" text-anchor="middle" font-size="8" fill="#64748b">seq_len x H x W x C</text>
+
+          <line x1="110" y1="100" x2="140" y2="100" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- ConvLSTM2D -->
+          <rect x="140" y="60" width="110" height="80" rx="8" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+          <text x="195" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">ConvLSTM2D</text>
+          <text x="195" y="104" text-anchor="middle" font-size="9" fill="#b45309">return_seq=True</text>
+          <text x="195" y="118" text-anchor="middle" font-size="8" fill="#64748b">filters: 4 / 8</text>
+
+          <line x1="250" y1="100" x2="280" y2="100" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- BatchNorm -->
+          <rect x="280" y="60" width="100" height="80" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+          <text x="330" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">BatchNorm</text>
+          <text x="330" y="104" text-anchor="middle" font-size="9" fill="#16a34a">TimeDistributed</text>
+          <text x="330" y="118" text-anchor="middle" font-size="8" fill="#64748b">normalization</text>
+
+          <line x1="380" y1="100" x2="410" y2="100" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Temporal Attention -->
+          <rect x="410" y="50" width="130" height="100" rx="8" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.5"/>
+          <text x="475" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#6b21a8">Temporal</text>
+          <text x="475" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#6b21a8">Attention</text>
+          <text x="475" y="112" text-anchor="middle" font-size="9" fill="#7c3aed">softmax weights</text>
+          <text x="475" y="126" text-anchor="middle" font-size="8" fill="#64748b">Dense + Dot</text>
+
+          <line x1="540" y1="100" x2="570" y2="100" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Decoder -->
+          <rect x="570" y="60" width="130" height="80" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+          <text x="635" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">Decoder</text>
+          <text x="635" y="101" text-anchor="middle" font-size="9" fill="#dc2626">variant-specific</text>
+          <text x="635" y="115" text-anchor="middle" font-size="8" fill="#64748b">Conv2D layers</text>
+          <text x="635" y="128" text-anchor="middle" font-size="8" fill="#64748b">+ BatchNorm</text>
+
+          <line x1="700" y1="100" x2="730" y2="100" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Output -->
+          <rect x="730" y="60" width="110" height="80" rx="8" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+          <text x="785" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Output</text>
+          <text x="785" y="106" text-anchor="middle" font-size="9" fill="#059669">(1,66,66,2)</text>
+          <text x="785" y="120" text-anchor="middle" font-size="8" fill="#64748b">inflow + outflow</text>
+
+          <!-- Skip connection arc for v1 -->
+          <path d="M 60 60 Q 60 20 400 20 Q 640 20 635 60" fill="none" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4 3"/>
+          <text x="350" y="16" text-anchor="middle" font-size="8" fill="#3b82f6">skip: last_input_frame (v1)</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hyperparameters -->
+  <div class="card section-gap">
+    <div class="card-header"><h3>Model Hyperparameters</h3></div>
+    <div class="card-body">
+      <div class="config-grid" id="hyperparam-grid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Variant Comparison -->
+  <div class="section-gap">
+    <div class="variant-compare" id="variant-compare">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- Layer Breakdown -->
+  <div class="card section-gap">
+    <div class="card-header">
+      <h3>Layer Breakdown</h3>
+      <div id="layer-version-btns"><!-- dynamic --></div>
+    </div>
+    <div class="card-body no-pad" id="layer-breakdown">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- Training Config -->
+  <div class="card section-gap">
+    <div class="card-header"><h3>Training Configuration</h3></div>
+    <div class="card-body">
+      <div class="config-grid" id="training-config-grid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────────────────────────────────────────────────────────
+     TAB 4: Training Analysis
+     ──────────────────────────────────────────────────────────── -->
+<div class="tab-panel" role="tabpanel" id="tab-training">
+
+  <!-- Convergence Indicators -->
+  <div class="pred-stats-row section-gap" id="convergence-indicators">
+    <!-- filled by JS -->
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid-2 section-gap">
+    <div class="card">
+      <div class="card-header"><h3>Training &amp; Validation Loss</h3></div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-loss" height="260"></canvas></div>
+      </div>
+      <div class="chart-legend" id="legend-loss"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Training &amp; Validation MAE</h3></div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-mae" height="260"></canvas></div>
+      </div>
+      <div class="chart-legend" id="legend-mae"></div>
+    </div>
+  </div>
+
+  <!-- Accuracy Metrics (R² / SSIM / Occupancy F1) -->
+  <div class="card section-gap" id="accuracy-metrics-card">
+    <div class="card-header">
+      <h3>Accuracy Metrics — R² · SSIM · Occupancy F1</h3>
+      <span class="muted" style="font-size:12px;" id="accuracy-metrics-ver"></span>
+    </div>
+    <div class="card-body">
+      <div class="chart-container"><canvas id="chart-accuracy" height="260"></canvas></div>
+    </div>
+    <div class="chart-legend" id="legend-accuracy"></div>
+  </div>
+
+  <!-- Cross-version Comparison -->
+  <div class="grid-2 section-gap">
+    <div class="card">
+      <div class="card-header"><h3 id="compare-loss-title">Validation Loss Comparison</h3></div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-compare-loss" height="240"></canvas></div>
+      </div>
+      <div class="chart-legend" id="legend-compare-loss"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3 id="compare-mae-title">Validation MAE Comparison</h3></div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-compare-mae" height="240"></canvas></div>
+      </div>
+      <div class="chart-legend" id="legend-compare-mae"></div>
+    </div>
+  </div>
+
+  <!-- Epoch Detail + Summary -->
+  <div class="grid-2 section-gap">
+    <!-- Epoch Table -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Epoch Metrics</h3>
+        <div id="epoch-version-btns"><!-- dynamic --></div>
+      </div>
+      <div class="card-body no-pad">
+        <div class="tbl-wrap">
+          <div class="scroll-y" id="epoch-table-wrap">
+            <table>
+              <thead><tr><th>Epoch</th><th class="text-right">Loss</th><th class="text-right">MAE</th><th class="text-right">Val Loss</th><th class="text-right">Val MAE</th></tr></thead>
+              <tbody id="epoch-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Training Summary -->
+    <div class="card">
+      <div class="card-header"><h3>Training Summary</h3></div>
+      <div class="card-body">
+        <div class="grid-2" id="training-summary-grid">
+          <!-- filled by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────────────────────────────────────────────────────────
+     TAB 5: Prediction Comparison
+     ──────────────────────────────────────────────────────────── -->
+<div class="tab-panel" role="tabpanel" id="tab-predict">
+
+  <!-- 버전 성능 비교 (지표별 최고치 하이라이트) -->
+  <div class="card section-gap">
+    <div class="card-header">
+      <h3>버전 성능 비교</h3>
+      <span class="vc-legend">★ = 지표별 최고 &nbsp;·&nbsp; <span class="tag tag-holdout">홀드아웃</span> 미학습 테스트셋 / <span class="tag tag-valset">val</span> 검증셋(낙관적)</span>
+    </div>
+    <div class="card-body no-pad">
+      <div class="tbl-wrap">
+        <table class="vc-table">
+          <thead><tr>
+            <th>Ver</th><th>Variant</th><th>평가기준</th>
+            <th class="text-right">R²</th><th class="text-right">SSIM</th><th class="text-right">F1(점유)</th>
+            <th class="text-right">Corr In</th><th class="text-right">Corr Out</th>
+            <th class="text-right">MAE In</th><th class="text-right">MAE Out</th>
+          </tr></thead>
+          <tbody id="vc-body"><tr><td colspan="10" class="empty-msg"><div class="skeleton skeleton-block"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="card section-gap">
+    <div class="card-header">
+      <h3>모델별 예측 비교 (격자 66x66)</h3>
+      <div class="prod-highlight-body">
+        <label class="form-label" for="pred-sample-select">샘플:</label>
+        <select id="pred-sample-select" onchange="loadPredSample()" class="form-select"></select>
+        <label class="form-label" for="pred-channel-select">채널:</label>
+        <select id="pred-channel-select" onchange="renderPredGrids()" class="form-select">
+          <option value="inflow">Inflow</option>
+          <option value="outflow">Outflow</option>
+        </select>
+        <button class="btn-toggle" onclick="refreshPredTab()" title="평가 데이터 다시 불러오기">↻ 새로고침</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="pred-overall-stats" class="pred-stats-row"></div>
+    </div>
+  </div>
+
+  <!-- Per-Sample Stats -->
+  <div class="card section-gap">
+    <div class="card-header"><h3>샘플별 정확도 비교</h3></div>
+    <div class="card-body no-pad">
+      <div class="tbl-wrap">
+        <div class="scroll-y">
+          <table>
+            <thead><tr>
+              <th>Sample</th>
+              <th>Model</th>
+              <th class="text-right">MAE Inflow</th>
+              <th class="text-right">MAE Outflow</th>
+              <th class="text-right">RMSE In</th>
+              <th class="text-right">RMSE Out</th>
+              <th class="text-right">Corr In</th>
+              <th class="text-right">Corr Out</th>
+              <th class="text-right">NonZero (A/P)</th>
+            </tr></thead>
+            <tbody id="pred-stats-body"><tr><td colspan="9" class="empty-msg"><div class="skeleton skeleton-block"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Heatmap Grids -->
+  <div id="pred-grids-wrap"></div>
+</div>
+
+</div><!-- /tab-content-wrap -->
+
+<!-- ══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+     ══════════════════════════════════════════════════════════════ -->
+<script src="/static/dashboard.js?v=2"></script>
+</body>
+</html>

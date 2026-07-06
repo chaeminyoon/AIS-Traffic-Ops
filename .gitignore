@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local/runtime state
+*.db
+*.sqlite
+*.log
+logs/
+mlruns/
+
+# Large AIS data and generated model artifacts
+data/
+mlops/data/
+artifacts/
+mlops/artifacts/
+*.npy
+*.npz
+*.keras
+*.h5
+*.pkl
+
+# Monitoring state
+mlops/monitoring/data/
+prometheus_data/
+grafana_data/
+portainer_data/
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/

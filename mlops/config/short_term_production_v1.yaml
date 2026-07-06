@@ -1,0 +1,39 @@
+data:
+  data_root: /home/cmyoon/Traffic/AIS_DATA/2023
+  input_dir: mlops/data
+  sample_dir: samples/short_term_smoke
+  artifact_root: artifacts
+  latest_dir: artifacts/short_term_medium_context_last_frame_decoder_fp2_volume01
+  file_limit: 14
+  max_timesteps_per_file:
+
+model:
+  name: short_term_convlstm_attention
+  variant: context_last_frame_decoder
+  sequence_length: 12
+  prediction_step: 1
+  grid_height: 66
+  grid_width: 66
+  channels: 2
+  convlstm_filters: 8
+  learning_rate: 0.0001
+  loss: false_positive_volume_mse
+  positive_weight: 5.0
+  false_positive_weight: 2.0
+  volume_weight: 0.1
+
+training:
+  batch_size: 8
+  epochs: 50
+  validation_split: 0.2
+  seed: 42
+  shuffle_files: false
+
+run:
+  id:
+  copy_latest: true
+
+mlflow:
+  enabled: true
+  tracking_uri: file:/home/cmyoon/Traffic/AIS_DATA/2023/mlruns
+  experiment_name: ais-traffic-short-term

@@ -1,0 +1,61 @@
+data:
+  data_root: /home/cmyoon/Traffic/AIS_DATA/2023
+  input_dir: 7-1.NP_array_5T
+  sample_dir: samples/short_term_smoke
+  artifact_root: artifacts
+  latest_dir: artifacts/short_term_spatial_unet_gated_365
+  file_limit: 365          # v14와 동일한 데이터 레버 (실매칭 341파일)
+  max_timesteps_per_file:
+  streaming: true
+  test_split: 0.2
+  add_mask: true
+  add_time: true
+
+model:
+  name: short_term_convlstm_spatial_unet_gated_365
+  variant: multihead_spatial_unet_gated   # v13에서 검증된 게이팅 구조
+  sequence_length: 12
+  prediction_step: 1
+  grid_height: 66
+  grid_width: 66
+  channels: 2
+  convlstm_filters: 24     # v13과 동일 용량
+  convlstm_layers: 1
+  num_heads: 4
+  key_dim: 4
+  learning_rate: 0.0001
+  loss: false_positive_volume_bce
+  positive_weight: 5.0
+  false_positive_weight: 2.0
+  volume_weight: 0.1
+  occupancy_weight: 1.0
+  occupancy_alpha: 5.0
+
+training:
+  batch_size: 16           # 2-GPU MirroredStrategy (8/GPU)
+  epochs: 80
+  validation_split: 0.2
+  seed: 42
+  shuffle_files: true
+  gpus: "0,2"              # GPU1 제외(버스이탈 이력), GPU3은 평가용 예비
+  distributed: true
+  require_gpu: true
+  callbacks:
+    monitor: val_loss
+    early_stopping:
+      enabled: true
+      patience: 12
+    reduce_lr:
+      enabled: true
+      factor: 0.5
+      patience: 5
+      min_lr: 0.000001
+
+run:
+  id:
+  copy_latest: true
+
+mlflow:
+  enabled: true
+  tracking_uri: file:/home/cmyoon/Traffic/AIS_DATA/2023/mlruns
+  experiment_name: ais-traffic-short-term
