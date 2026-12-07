@@ -3,7 +3,7 @@
 <p align="center">AIS 데이터로 해상교통 흐름을 예측하고, 모델을 MLOps 흐름으로 운영합니다.</p>
 
 <p align="center">
-  [![CI](https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg)](https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml)
+  <a href="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml"><img src="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/MLOps-pipeline-green.svg" alt="MLOps pipeline">
   <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
@@ -53,9 +53,9 @@ flowchart LR
 | R2 | v1 0.3475 | v3 0.0511 | v16 0.4972 | 0.4972 | +43.1% | +873.8% |
 | SSIM | v1 0.7200 | v3 0.5550 | v16 0.7751 | 0.7751 | +7.6% | +39.6% |
 | Occupancy F1 | v1 0.3246 | v3 0.1653 | v15 0.5608 | 0.5485 | +69.0% | +231.7% |
-| Inflow MAE | v1 0.0402 | v7 0.0508 | v11 0.0232 | 0.0398 | +1.0% | +21.6% |
-| Outflow MAE | v1 0.0260 | v11 0.0759 | v9 0.0191 | 0.0300 | -15.4% | +60.5% |
-| Validation MAE | v1 0.1409 | v14 0.4515 | v1 0.1409 | 0.1511 | -7.2% | +66.5% |
+| Inflow MAE | v1 0.0402 | v7 0.0508 | v11 0.0232 | 0.0398 | 1.0% 감소 | 21.6% 감소 |
+| Outflow MAE | v1 0.0260 | v11 0.0759 | v9 0.0191 | 0.0300 | 15.4% 증가 | 60.5% 감소 |
+| Validation MAE | v1 0.1409 | v14 0.4515 | v1 0.1409 | 0.1511 | 7.2% 증가 | 66.5% 감소 |
 
 > 참고: `v1`–`v9`는 `10`개 홀드아웃 샘플(`14`파일 설정), `v10`–`v16`은 `60`개 홀드아웃 샘플(`120`/`365`파일 설정)에서 평가되었으며 `v3`는 3에폭 flatten 하한 비교군입니다.
 

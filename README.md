@@ -7,7 +7,7 @@
 <p align="center">Forecast maritime traffic from AIS data, then operate the model through an MLOps workflow.</p>
 
 <p align="center">
-  [![CI](https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg)](https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml)
+  <a href="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml"><img src="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/MLOps-pipeline-green.svg" alt="MLOps pipeline">
   <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
@@ -54,9 +54,9 @@ Model quality is evaluated against actual grid values, not only training loss. `
 | R2 | v1 0.3475 | v3 0.0511 | v16 0.4972 | 0.4972 | +43.1% | +873.8% |
 | SSIM | v1 0.7200 | v3 0.5550 | v16 0.7751 | 0.7751 | +7.6% | +39.6% |
 | Occupancy F1 | v1 0.3246 | v3 0.1653 | v15 0.5608 | 0.5485 | +69.0% | +231.7% |
-| Inflow MAE | v1 0.0402 | v7 0.0508 | v11 0.0232 | 0.0398 | +1.0% | +21.6% |
-| Outflow MAE | v1 0.0260 | v11 0.0759 | v9 0.0191 | 0.0300 | -15.4% | +60.5% |
-| Validation MAE | v1 0.1409 | v14 0.4515 | v1 0.1409 | 0.1511 | -7.2% | +66.5% |
+| Inflow MAE | v1 0.0402 | v7 0.0508 | v11 0.0232 | 0.0398 | 1.0% lower | 21.6% lower |
+| Outflow MAE | v1 0.0260 | v11 0.0759 | v9 0.0191 | 0.0300 | 15.4% higher | 60.5% lower |
+| Validation MAE | v1 0.1409 | v14 0.4515 | v1 0.1409 | 0.1511 | 7.2% higher | 66.5% lower |
 
 > Note: `v1`–`v9` were evaluated on `10` holdout samples (`14`-file regime) whereas `v10`–`v16` were evaluated on `60` holdout samples (`120`/`365`-file regime); `v3` is the 3-epoch flatten lower bound.
 
