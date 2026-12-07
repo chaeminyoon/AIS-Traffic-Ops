@@ -4,31 +4,19 @@
 
 <h1 align="center">AIS Traffic Ops</h1>
 
-<p align="center">Forecast maritime traffic from AIS data, then operate the model through an MLOps workflow.</p>
+<p align="center">Production MLOps pipeline for short-term maritime traffic forecasting: FastAPI hot-reload serving, MLflow registry tracking, Prometheus/Grafana monitoring, and an operational dashboard.</p>
 
 <p align="center">
   <a href="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml"><img src="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/MLOps-pipeline-green.svg" alt="MLOps pipeline">
   <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
   <img src="https://img.shields.io/badge/Monitoring-Prometheus%20%2F%20Grafana-orange.svg" alt="Prometheus and Grafana monitoring">
 </p>
 
+AIS Traffic Ops is the primary MLOps showcase for short-term maritime traffic forecasting (paired with [AIS-Traffic-Model](https://github.com/chaeminyoon/AIS-Traffic-Model), the companion model-evolution study). It converts AIS inflow/outflow data into 66x66 spatial grids at 5-minute intervals, trains versioned TensorFlow models (`v1`–`v16`), promotes bundles via a `production` symlink with zero-downtime FastAPI reload, and monitors inference via Prometheus, Grafana, MLflow, and SQLite logs.
 
-AIS Traffic Ops is an MLOps project for short-term maritime traffic forecasting. It converts AIS inflow/outflow data into 66x66 spatial grids at 5-minute intervals, trains forecasting models, compares model versions, serves the production model through FastAPI, and monitors the system with Prometheus, Grafana, MLflow, and a custom dashboard.
-
-This repository is the GitHub-ready version of the project. Raw AIS data, large `.npz` files, full trained model bundles, Prometheus WAL data, and SQLite inference logs are intentionally excluded. The repository keeps the source code, configuration files, evaluation summaries, and dashboard captures needed to understand and reproduce the system structure.
-
-## What It Does
-
-- Preprocesses AIS inflow/outflow arrays into 66x66 grid sequences.
-- Experiments with ConvLSTM, temporal attention, multi-head attention, spatial UNet, and gated UNet variants.
-- Tracks model versions from `v1` through `v16`.
-- Manages the active production model through a `production` symlink.
-- Supports hot reload for model replacement without restarting the API server.
-- Provides serving, monitoring, model registry, inference logs, and dashboard views.
-
-The current production model is `v16`, using the `multihead_spatial_unet_gated` architecture.
+Raw AIS datasets, large `.npz` arrays, trained weights, Prometheus WAL files, and SQLite inference logs are excluded from Git; all configuration, evaluation metrics, tests, and dashboard captures remain included.
 
 ## Pipeline
 
@@ -45,9 +33,12 @@ flowchart LR
     D --> J["Dashboard / reports"]
 ```
 
-## Model Results
+- **Actual-scale evaluation**: `eval_compare.py` inverse-transforms `y_true` and `y_pred` back to real traffic counts and applies the `0.05` serving threshold before computing `R2`, `SSIM`, and `Occupancy F1` (`val_loss` is not used for cross-version ranking because loss definitions changed across experiments).
+- **Zero-downtime promotion**: `mlops/promote.py` updates the `production` symlink to a validated bundle (`model + scalers + metadata`) and triggers `POST /admin/reload-model` without restarting FastAPI.
 
-Model quality is evaluated against actual grid values, not only training loss. `eval_compare.py` inverse-transforms both `y_true` and `y_pred` back to the original inflow/outflow scale, applies the same `0.05` serving threshold, and compares the actual and predicted traffic grids.
+## Model Results (`v1`–`v16`)
+
+Current production model: `v16` (`multihead_spatial_unet_gated`, `335,741` parameters).
 
 | Metric | v1 (ConvLSTM) | Worst (lower bound) | Best | Production v16 | v16 vs v1 | v16 vs worst |
 |---|---:|---:|---:|---:|---:|---:|
@@ -58,23 +49,17 @@ Model quality is evaluated against actual grid values, not only training loss. `
 | Outflow MAE | v1 0.0260 | v11 0.0759 | v9 0.0191 | 0.0300 | 15.4% higher | 60.5% lower |
 | Validation MAE | v1 0.1409 | v14 0.4515 | v1 0.1409 | 0.1511 | 7.2% higher | 66.5% lower |
 
-> Note: `v1`–`v9` were evaluated on `10` holdout samples (`14`-file regime) whereas `v10`–`v16` were evaluated on `60` holdout samples (`120`/`365`-file regime); `v3` is the 3-epoch flatten lower bound.
+> **Confounding & eval-set note**: Training scale increased alongside architecture changes (`v1`–`v9`: `14` files / `10` holdout samples; `v10`–`v13`: `120` files / `60` samples; `v14`–`v16`: `365` files / `60` samples; `v3` is a 3-epoch flatten lower bound). Reported `v1 -> v16` gains therefore reflect both the gated spatial U-Net architecture and the `26x` expansion in training data.
 
-R2, SSIM, and Occupancy F1 are the most useful metrics for comparing architectures in this project. `val_loss` is not used as the main cross-version ranking metric because the loss function changed across experiments.
-
-See [Actual-value based evaluation](docs/actual_value_evaluation.md) for the evaluation details. Full exported metrics are available in [model_metrics.json](docs/reports/model_metrics.json) and [model_metrics.csv](docs/reports/model_metrics.csv).
+See [Actual-value based evaluation](docs/actual_value_evaluation.md), [model_metrics.json](docs/reports/model_metrics.json), and [model_metrics.csv](docs/reports/model_metrics.csv).
 
 ## Dashboard Demo
 
-The following media was captured from the running local dashboard (`http://localhost:8501`).
+Captured from the local dashboard at `http://localhost:8501`:
 
 ![Dashboard walkthrough](docs/media/dashboard/dashboard_walkthrough.gif)
 
-MP4 version:
-
-- [dashboard_walkthrough.mp4](docs/media/dashboard/dashboard_walkthrough.mp4)
-
-Main dashboard views:
+- Video: [dashboard_walkthrough.mp4](docs/media/dashboard/dashboard_walkthrough.mp4)
 
 | System connections | Model registry | Model architecture |
 |---|---|---|
@@ -84,63 +69,36 @@ Main dashboard views:
 |---|---|
 | ![Training convergence](docs/media/dashboard/04_training_analysis.png) | ![Prediction comparison](docs/media/dashboard/05_prediction_comparison.png) |
 
-## Repository Layout
-
-```text
-.
-├── src/ais_traffic/      # data, model, and metric utilities
-├── mlops/                # training, serving, promotion, and dashboard scripts
-├── docs/media/           # dashboard screenshots, GIF, and MP4
-├── docs/reports/         # exported experiment metrics
-└── scripts/              # helper scripts such as dashboard capture
-```
-
-## Local Usage
-
-Install the base package:
+## Local Usage & API Endpoints
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e .
-```
-
-Run the API server:
-
-```bash
 pip install -e '.[serve]'
-cd mlops
-uvicorn serve:app --host 0.0.0.0 --port 8080
+
+# Run API server
+cd mlops && uvicorn serve:app --host 0.0.0.0 --port 8080
+
+# Run full MLOps stack (FastAPI + Prometheus + Grafana + MLflow)
+cd mlops && docker-compose up -d
+
+# Run CI test suite (Python 3.11)
+PYTHONPATH=mlops pytest -q mlops/tests
 ```
 
-Train a model:
+*(Training requires `pip install -e '.[train]'` and `python3 train.py --config config/short_term_spatial_unet_gated_365_v16.yaml` inside `mlops/`.)*
 
-```bash
-pip install -e '.[train]'
-cd mlops
-python3 train.py --config config/short_term_spatial_unet_gated_365_v16.yaml
+- `GET /health` · `POST /predict` · `POST /admin/reload-model` · `GET /model/info` · `GET /metrics`
+
+## Repository Layout & More Details
+
+```text
+.
+├── src/ais_traffic/      # shared preprocessing, model factory, and actual-grid metrics
+├── mlops/                # training, serving, promotion, dashboard, Docker stack, tests
+├── docs/media/           # dashboard captures (PNG, GIF, MP4)
+├── docs/reports/         # exported metrics (JSON, CSV)
+└── scripts/              # dashboard capture utilities
 ```
 
-Run the local MLOps stack:
-
-```bash
-cd mlops
-docker-compose up -d
-```
-
-## API Endpoints
-
-- `GET /health`: service health and model load status
-- `POST /predict`: next-step inflow/outflow prediction
-- `POST /admin/reload-model`: reload the active production model bundle
-- `GET /model/info`: active model metadata
-- `GET /metrics`: Prometheus metrics
-
-## More Details
-
-- [System overview](docs/system_overview.md)
-- [Model evolution](docs/model_evolution.md)
-- [Actual-value based evaluation](docs/actual_value_evaluation.md)
-- [Demo guide](docs/demo.md)
-- [Metrics JSON](docs/reports/model_metrics.json)
-- [Improvement summary JSON](docs/reports/improvement_summary.json)
+- [System overview](docs/system_overview.md) · [Model evolution](docs/model_evolution.md) · [Demo guide](docs/demo.md) · [Companion model study (AIS-Traffic-Model)](https://github.com/chaeminyoon/AIS-Traffic-Model) · License: [MIT](LICENSE)

@@ -1,33 +1,22 @@
-<h1 align="center">AIS Traffic Ops</h1>
-
-<p align="center">AIS 데이터로 해상교통 흐름을 예측하고, 모델을 MLOps 흐름으로 운영합니다.</p>
-
-<p align="center">
-  <a href="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml"><img src="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/MLOps-pipeline-green.svg" alt="MLOps pipeline">
-  <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
-  <img src="https://img.shields.io/badge/Monitoring-Prometheus%20%2F%20Grafana-orange.svg" alt="Prometheus and Grafana monitoring">
-</p>
-
 <p align="center">
   <a href="README.md">English</a> | <a href="README.ko.md">한국어</a>
 </p>
 
-AIS Traffic Ops는 AIS 데이터를 기반으로 단기 해상교통 inflow/outflow를 예측하는 MLOps 프로젝트입니다. AIS 데이터를 66x66 격자와 5분 단위 시계열로 변환하고, 모델 학습부터 버전 관리, 성능 비교, FastAPI 서빙, Prometheus/Grafana 모니터링, MLflow 추적, 통합 대시보드까지 한 흐름으로 구성했습니다.
+<h1 align="center">AIS Traffic Ops</h1>
 
-이 저장소는 GitHub 공유용으로 정리한 버전입니다. 원본 AIS 데이터, 대용량 `.npz`, 학습된 전체 모델 번들, Prometheus WAL, SQLite 추론 로그는 제외했습니다. 대신 시스템을 이해하고 재현하는 데 필요한 코드, 설정, 평가 요약, 실제 대시보드 캡처 자료를 포함했습니다.
+<p align="center">단기 해상교통량 예측 모델의 학습·실측 평가·무중단 FastAPI 서빙·Prometheus/Grafana/MLflow 모니터링을 통합한 MLOps 파이프라인</p>
 
-## 무엇을 하는 프로젝트인가
+<p align="center">
+  <a href="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml"><img src="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
+  <img src="https://img.shields.io/badge/Monitoring-Prometheus%20%2F%20Grafana-orange.svg" alt="Prometheus and Grafana monitoring">
+</p>
 
-- AIS inflow/outflow 배열을 66x66 grid sequence로 전처리합니다.
-- ConvLSTM, temporal attention, multi-head attention, spatial UNet, gated UNet 계열을 실험했습니다.
-- 학습 결과를 `v1`부터 `v16`까지 버전 단위로 추적하고 비교했습니다.
-- `production` 모델을 심링크로 관리합니다.
-- API 서버 재시작 없이 production 모델을 hot reload 할 수 있습니다.
-- 서빙, 모니터링, 모델 레지스트리, 추론 로그, 통합 대시보드를 제공합니다.
+AIS Traffic Ops는 단기 해상교통 예측의 프로덕션 MLOps 메인 레포지토리입니다(모델 진화 실험 기록은 동반 레포인 [AIS-Traffic-Model](https://github.com/chaeminyoon/AIS-Traffic-Model) 참고). AIS inflow/outflow 데이터를 5분 단위 66x66 격자 시퀀스로 변환해 `v1`–`v16` 버전을 학습·평가하고, `production` 심링크 승격과 FastAPI 무중단 hot-reload 서빙, Prometheus·Grafana·MLflow·SQLite 추론 로그 모니터링을 제공합니다.
 
-현재 production 기준 모델은 `v16`의 `multihead_spatial_unet_gated`입니다.
+원본 AIS 데이터, 대용량 `.npz`, 학습 완료 번들, Prometheus WAL, SQLite 추론 로그는 Git에서 제외했으며 소스코드, 설정, 평가 요약, 테스트, 대시보드 캡처를 포함합니다.
 
 ## 파이프라인
 
@@ -44,9 +33,12 @@ flowchart LR
     D --> J["Dashboard / reports"]
 ```
 
-## 모델 결과
+- **실제 교통량 스케일 평가**: `eval_compare.py`가 `y_true`와 `y_pred`를 각 모델의 scaler로 복원하고 서빙과 동일한 `0.05` 임계값을 적용한 뒤 `R2`, `SSIM`, `Occupancy F1`을 계산합니다(실험 간 손실함수가 달라 `val_loss`는 순위 비교에 쓰지 않음).
+- **무중단 모델 승격**: `mlops/promote.py`가 검증된 번들(`model + scalers + metadata`)로 `production` 심링크를 전환하고 `POST /admin/reload-model`을 호출해 서버 재시작 없이 모델을 교체합니다.
 
-모델 평가는 학습 loss만 보지 않고, 실제값 기반으로 다시 계산했습니다. `eval_compare.py`에서 `y_true`와 `y_pred`를 각 모델의 scaler로 원래 inflow/outflow 스케일로 복원한 뒤, 서빙과 동일하게 `0.05` threshold를 적용하고 실제 격자와 예측 격자를 비교했습니다.
+## 모델 성능 (`v1`–`v16`)
+
+현재 production 모델은 `v16`(`multihead_spatial_unet_gated`, 파라미터 `335,741`개)입니다.
 
 | Metric | v1 (ConvLSTM) | Worst (lower bound) | Best | Production v16 | v16 vs v1 | v16 vs worst |
 |---|---:|---:|---:|---:|---:|---:|
@@ -57,23 +49,17 @@ flowchart LR
 | Outflow MAE | v1 0.0260 | v11 0.0759 | v9 0.0191 | 0.0300 | 15.4% 증가 | 60.5% 감소 |
 | Validation MAE | v1 0.1409 | v14 0.4515 | v1 0.1409 | 0.1511 | 7.2% 증가 | 66.5% 감소 |
 
-> 참고: `v1`–`v9`는 `10`개 홀드아웃 샘플(`14`파일 설정), `v10`–`v16`은 `60`개 홀드아웃 샘플(`120`/`365`파일 설정)에서 평가되었으며 `v3`는 3에폭 flatten 하한 비교군입니다.
+> **데이터 규모 교란 및 평가셋 참고**: 아키텍처 변경과 함께 학습 데이터 규모도 함께 커졌습니다(`v1`–`v9`: `14`파일 / 홀드아웃 `10`개; `v10`–`v13`: `120`파일 / `60`개; `v14`–`v16`: `365`파일 / `60`개; `v3`는 3에폭 flatten 하한). 따라서 `v1 -> v16` 개선에는 gated spatial U-Net 구조 효과와 `26배` 데이터 증가 효과가 함께 반영되어 있습니다.
 
-이 프로젝트에서는 R2, SSIM, Occupancy F1을 구조가 다른 모델끼리 비교할 때 가장 유용한 지표로 봤습니다. `val_loss`는 실험마다 loss function이 달라 직접적인 버전 간 순위 지표로 사용하기 어렵습니다.
-
-평가 방식은 [Actual-value based evaluation](docs/actual_value_evaluation.md)에 자세히 정리했습니다. 전체 수치는 [model_metrics.json](docs/reports/model_metrics.json)과 [model_metrics.csv](docs/reports/model_metrics.csv)에 있습니다.
+세부 평가 방식과 전체 지표: [Actual-value based evaluation](docs/actual_value_evaluation.md) · [model_metrics.json](docs/reports/model_metrics.json) · [model_metrics.csv](docs/reports/model_metrics.csv)
 
 ## 대시보드 데모
 
-아래 자료는 로컬에서 실행한 대시보드(`http://localhost:8501`)에서 캡처했습니다.
+로컬 대시보드(`http://localhost:8501`)에서 캡처한 화면입니다.
 
 ![Dashboard walkthrough](docs/media/dashboard/dashboard_walkthrough.gif)
 
-MP4 버전:
-
-- [dashboard_walkthrough.mp4](docs/media/dashboard/dashboard_walkthrough.mp4)
-
-대시보드 주요 화면:
+- 동영상: [dashboard_walkthrough.mp4](docs/media/dashboard/dashboard_walkthrough.mp4)
 
 | System connections | Model registry | Model architecture |
 |---|---|---|
@@ -83,63 +69,36 @@ MP4 버전:
 |---|---|
 | ![Training convergence](docs/media/dashboard/04_training_analysis.png) | ![Prediction comparison](docs/media/dashboard/05_prediction_comparison.png) |
 
-## 저장소 구조
-
-```text
-.
-├── src/ais_traffic/      # data, model, metric utilities
-├── mlops/                # training, serving, promotion, dashboard scripts
-├── docs/media/           # dashboard screenshots, GIF, MP4
-├── docs/reports/         # exported experiment metrics
-└── scripts/              # helper scripts such as dashboard capture
-```
-
-## 로컬 실행
-
-기본 패키지 설치:
+## 로컬 실행 및 API
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e .
-```
-
-API 서버 실행:
-
-```bash
 pip install -e '.[serve]'
-cd mlops
-uvicorn serve:app --host 0.0.0.0 --port 8080
+
+# FastAPI 서빙
+cd mlops && uvicorn serve:app --host 0.0.0.0 --port 8080
+
+# 로컬 MLOps 스택 전체 실행 (FastAPI + Prometheus + Grafana + MLflow)
+cd mlops && docker-compose up -d
+
+# CI 테스트 실행 (Python 3.11)
+PYTHONPATH=mlops pytest -q mlops/tests
 ```
 
-모델 학습:
+*(학습 실행: `pip install -e '.[train]'` 후 `mlops/`에서 `python3 train.py --config config/short_term_spatial_unet_gated_365_v16.yaml`)*
 
-```bash
-pip install -e '.[train]'
-cd mlops
-python3 train.py --config config/short_term_spatial_unet_gated_365_v16.yaml
+- `GET /health` · `POST /predict` · `POST /admin/reload-model` · `GET /model/info` · `GET /metrics`
+
+## 저장소 구조 및 상세 문서
+
+```text
+.
+├── src/ais_traffic/      # 공용 전처리, 모델 팩토리, 실제값 기준 평가 유틸리티
+├── mlops/                # 학습, 서빙, 승격, 대시보드, Docker 스택, 테스트
+├── docs/media/           # 대시보드 캡처 (PNG, GIF, MP4)
+├── docs/reports/         # 내보낸 실험 지표 (JSON, CSV)
+└── scripts/              # 대시보드 캡처 스크립트
 ```
 
-로컬 MLOps 스택 실행:
-
-```bash
-cd mlops
-docker-compose up -d
-```
-
-## API 엔드포인트
-
-- `GET /health`: 서비스 상태와 모델 로드 여부
-- `POST /predict`: 다음 시점 inflow/outflow 예측
-- `POST /admin/reload-model`: 현재 production 모델 번들 리로드
-- `GET /model/info`: 활성 모델 메타데이터
-- `GET /metrics`: Prometheus 메트릭
-
-## 자세히 보기
-
-- [System overview](docs/system_overview.md)
-- [Model evolution](docs/model_evolution.md)
-- [Actual-value based evaluation](docs/actual_value_evaluation.md)
-- [Demo guide](docs/demo.md)
-- [Metrics JSON](docs/reports/model_metrics.json)
-- [Improvement summary JSON](docs/reports/improvement_summary.json)
+- [System overview](docs/system_overview.md) · [Model evolution](docs/model_evolution.md) · [Demo guide](docs/demo.md) · [모델 실험 동반 레포 (AIS-Traffic-Model)](https://github.com/chaeminyoon/AIS-Traffic-Model) · 라이선스: [MIT](LICENSE)
