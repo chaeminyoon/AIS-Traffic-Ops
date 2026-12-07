@@ -26,7 +26,7 @@ After starting the stack, or when the remote dashboard is already running:
 
 ```bash
 python3 scripts/capture_dashboard.py \
-  --url http://192.168.2.209:8501 \
+  --url http://localhost:8501 \
   --out docs/media/dashboard
 ```
 

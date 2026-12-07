@@ -7,6 +7,7 @@
 <p align="center">Forecast maritime traffic from AIS data, then operate the model through an MLOps workflow.</p>
 
 <p align="center">
+  [![CI](https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg)](https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml)
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/MLOps-pipeline-green.svg" alt="MLOps pipeline">
   <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
@@ -48,14 +49,16 @@ flowchart LR
 
 Model quality is evaluated against actual grid values, not only training loss. `eval_compare.py` inverse-transforms both `y_true` and `y_pred` back to the original inflow/outflow scale, applies the same `0.05` serving threshold, and compares the actual and predicted traffic grids.
 
-| Metric | Worst | Best | Production v16 | v16 vs worst | Best vs worst |
-|---|---:|---:|---:|---:|---:|
-| R2 | v3 0.0511 | v16 0.4972 | 0.4972 | +873.8% | +873.8% |
-| SSIM | v3 0.5550 | v16 0.7751 | 0.7751 | +39.6% | +39.6% |
-| Occupancy F1 | v3 0.1653 | v15 0.5608 | 0.5485 | +231.7% | +239.2% |
-| Inflow MAE | v7 0.0508 | v11 0.0232 | 0.0398 | +21.6% | +54.4% |
-| Outflow MAE | v11 0.0759 | v9 0.0191 | 0.0300 | +60.5% | +74.8% |
-| Validation MAE | v14 0.4515 | v1 0.1409 | 0.1511 | +66.5% | +68.8% |
+| Metric | v1 (ConvLSTM) | Worst (lower bound) | Best | Production v16 | v16 vs v1 | v16 vs worst |
+|---|---:|---:|---:|---:|---:|---:|
+| R2 | v1 0.3475 | v3 0.0511 | v16 0.4972 | 0.4972 | +43.1% | +873.8% |
+| SSIM | v1 0.7200 | v3 0.5550 | v16 0.7751 | 0.7751 | +7.6% | +39.6% |
+| Occupancy F1 | v1 0.3246 | v3 0.1653 | v15 0.5608 | 0.5485 | +69.0% | +231.7% |
+| Inflow MAE | v1 0.0402 | v7 0.0508 | v11 0.0232 | 0.0398 | +1.0% | +21.6% |
+| Outflow MAE | v1 0.0260 | v11 0.0759 | v9 0.0191 | 0.0300 | -15.4% | +60.5% |
+| Validation MAE | v1 0.1409 | v14 0.4515 | v1 0.1409 | 0.1511 | -7.2% | +66.5% |
+
+> Note: `v1`–`v9` were evaluated on `10` holdout samples (`14`-file regime) whereas `v10`–`v16` were evaluated on `60` holdout samples (`120`/`365`-file regime); `v3` is the 3-epoch flatten lower bound.
 
 R2, SSIM, and Occupancy F1 are the most useful metrics for comparing architectures in this project. `val_loss` is not used as the main cross-version ranking metric because the loss function changed across experiments.
 
@@ -63,7 +66,7 @@ See [Actual-value based evaluation](docs/actual_value_evaluation.md) for the eva
 
 ## Dashboard Demo
 
-The following media was captured from the running dashboard at `http://192.168.2.209:8501`.
+The following media was captured from the running local dashboard (`http://localhost:8501`).
 
 ![Dashboard walkthrough](docs/media/dashboard/dashboard_walkthrough.gif)
 

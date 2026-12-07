@@ -119,7 +119,7 @@ async def capture(args) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--url", default="http://192.168.2.209:8501")
+    parser.add_argument("--url", default="http://localhost:8501")
     parser.add_argument("--out", default="docs/media/dashboard")
     parser.add_argument("--timeout", type=int, default=20)
     parser.add_argument("--width", type=int, default=1440)

@@ -3,6 +3,7 @@
 <p align="center">AIS 데이터로 해상교통 흐름을 예측하고, 모델을 MLOps 흐름으로 운영합니다.</p>
 
 <p align="center">
+  [![CI](https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg)](https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml)
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/MLOps-pipeline-green.svg" alt="MLOps pipeline">
   <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
@@ -47,14 +48,16 @@ flowchart LR
 
 모델 평가는 학습 loss만 보지 않고, 실제값 기반으로 다시 계산했습니다. `eval_compare.py`에서 `y_true`와 `y_pred`를 각 모델의 scaler로 원래 inflow/outflow 스케일로 복원한 뒤, 서빙과 동일하게 `0.05` threshold를 적용하고 실제 격자와 예측 격자를 비교했습니다.
 
-| Metric | Worst | Best | Production v16 | v16 vs worst | Best vs worst |
-|---|---:|---:|---:|---:|---:|
-| R2 | v3 0.0511 | v16 0.4972 | 0.4972 | +873.8% | +873.8% |
-| SSIM | v3 0.5550 | v16 0.7751 | 0.7751 | +39.6% | +39.6% |
-| Occupancy F1 | v3 0.1653 | v15 0.5608 | 0.5485 | +231.7% | +239.2% |
-| Inflow MAE | v7 0.0508 | v11 0.0232 | 0.0398 | +21.6% | +54.4% |
-| Outflow MAE | v11 0.0759 | v9 0.0191 | 0.0300 | +60.5% | +74.8% |
-| Validation MAE | v14 0.4515 | v1 0.1409 | 0.1511 | +66.5% | +68.8% |
+| Metric | v1 (ConvLSTM) | Worst (lower bound) | Best | Production v16 | v16 vs v1 | v16 vs worst |
+|---|---:|---:|---:|---:|---:|---:|
+| R2 | v1 0.3475 | v3 0.0511 | v16 0.4972 | 0.4972 | +43.1% | +873.8% |
+| SSIM | v1 0.7200 | v3 0.5550 | v16 0.7751 | 0.7751 | +7.6% | +39.6% |
+| Occupancy F1 | v1 0.3246 | v3 0.1653 | v15 0.5608 | 0.5485 | +69.0% | +231.7% |
+| Inflow MAE | v1 0.0402 | v7 0.0508 | v11 0.0232 | 0.0398 | +1.0% | +21.6% |
+| Outflow MAE | v1 0.0260 | v11 0.0759 | v9 0.0191 | 0.0300 | -15.4% | +60.5% |
+| Validation MAE | v1 0.1409 | v14 0.4515 | v1 0.1409 | 0.1511 | -7.2% | +66.5% |
+
+> 참고: `v1`–`v9`는 `10`개 홀드아웃 샘플(`14`파일 설정), `v10`–`v16`은 `60`개 홀드아웃 샘플(`120`/`365`파일 설정)에서 평가되었으며 `v3`는 3에폭 flatten 하한 비교군입니다.
 
 이 프로젝트에서는 R2, SSIM, Occupancy F1을 구조가 다른 모델끼리 비교할 때 가장 유용한 지표로 봤습니다. `val_loss`는 실험마다 loss function이 달라 직접적인 버전 간 순위 지표로 사용하기 어렵습니다.
 
@@ -62,7 +65,7 @@ flowchart LR
 
 ## 대시보드 데모
 
-아래 자료는 실제로 떠 있는 `http://192.168.2.209:8501` 대시보드에서 캡처했습니다.
+아래 자료는 로컬에서 실행한 대시보드(`http://localhost:8501`)에서 캡처했습니다.
 
 ![Dashboard walkthrough](docs/media/dashboard/dashboard_walkthrough.gif)
 
