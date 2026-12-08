@@ -10,8 +10,6 @@
   <a href="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml"><img src="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
-  <img src="https://img.shields.io/badge/Monitoring-Prometheus%20%2F%20Grafana-orange.svg" alt="Prometheus and Grafana monitoring">
 </p>
 
 AIS Traffic Ops is the primary MLOps showcase for short-term maritime traffic forecasting (paired with [AIS-Traffic-Model](https://github.com/chaeminyoon/AIS-Traffic-Model), the companion model-evolution study). It converts AIS inflow/outflow data into 66x66 spatial grids at 5-minute intervals, trains versioned TensorFlow models (`v1`–`v16`), promotes bundles via a `production` symlink with zero-downtime FastAPI reload, and monitors inference via Prometheus, Grafana, MLflow, and SQLite logs.

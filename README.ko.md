@@ -10,8 +10,6 @@
   <a href="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml"><img src="https://github.com/chaeminyoon/AIS-Traffic-Ops/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/FastAPI-serving-009688.svg" alt="FastAPI serving">
-  <img src="https://img.shields.io/badge/Monitoring-Prometheus%20%2F%20Grafana-orange.svg" alt="Prometheus and Grafana monitoring">
 </p>
 
 AIS Traffic Ops는 단기 해상교통 예측의 프로덕션 MLOps 메인 레포지토리입니다(모델 진화 실험 기록은 동반 레포인 [AIS-Traffic-Model](https://github.com/chaeminyoon/AIS-Traffic-Model) 참고). AIS inflow/outflow 데이터를 5분 단위 66x66 격자 시퀀스로 변환해 `v1`–`v16` 버전을 학습·평가하고, `production` 심링크 승격과 FastAPI 무중단 hot-reload 서빙, Prometheus·Grafana·MLflow·SQLite 추론 로그 모니터링을 제공합니다.
